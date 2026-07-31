@@ -10,13 +10,23 @@ export type Todo = {
 
 const STORAGE_KEY = 'todos';
 
+function isTodo(value: unknown): value is Todo {
+  if (value === null || typeof value !== 'object') return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.id === 'string' &&
+    typeof v.text === 'string' &&
+    typeof v.completed === 'boolean'
+  );
+}
+
 function loadTodos(): Todo[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed;
+    return parsed.filter(isTodo);
   } catch {
     return [];
   }
@@ -30,6 +40,9 @@ export default function TodoApp() {
   const [editingText, setEditingText] = useState('');
 
   useEffect(() => {
+    // Intentional: loading persisted todos from localStorage on mount is a
+    // one-time hydration step, not a cascading-render bug.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTodos(loadTodos());
     setLoaded(true);
   }, []);
